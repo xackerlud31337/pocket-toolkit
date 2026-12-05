@@ -1,4 +1,7 @@
 import requests
+import socket
+import ssl
+from datetime import datetime, timezone
 
 SECURITY_HEADERS = {
     "Strict-Transport-Security": "forces HTTPS",
@@ -18,6 +21,28 @@ def check_headers(target):
         for header, purpose in SECURITY_HEADERS.items()
     ]
 
+def check_tls(target, port=443):
+    host = target.removeprefix("https://").removeprefix("http://").split("/")[0]
+    context = ssl.create_default_context()
+    with socket.create_connection((host, port), timeout=10) as sock:
+        with context.wrap_socket(sock, server_hostname=host) as tls:
+            cert = tls.getpeercert()
+            version = tls.version()
+
+    expires = datetime.fromtimestamp(
+        ssl.cert_time_to_seconds(cert["notAfter"]), tz=timezone.utc
+    )
+    days_left = (expires - datetime.now(timezone.utc)).days
+    issuer = dict(item[0] for item in cert["issuer"]).get(
+        "organizationName", "unknown"
+    )
+    return {
+        "issuer": issuer,
+        "version": version,
+        "expires": expires,
+        "days_left": days_left,
+    }
+
 
 def run(target):
     print(f"Security headers for {target}\n")
@@ -27,3 +52,11 @@ def run(target):
         print(f"  [{mark}] {header} - {purpose}")
     found = sum(present for _, present, _ in results)
     print(f"\n{found}/{len(results)} headers present")
+    
+    tls = check_tls(target)
+    print("\nTLS certificate\n")
+    print(f"  Issuer:   {tls['issuer']}")
+    print(f"  Protocol: {tls['version']}")
+    print(f"  Expires:  {tls['expires']:%Y-%m-%d} ({tls['days_left']} days left)")
+    if tls["days_left"] < 14:
+        print("  [WARNING] certificate expires soon")
