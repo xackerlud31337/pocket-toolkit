@@ -1,4 +1,5 @@
 import argparse
+from pt import audit
 
 def main():
     parser = argparse.ArgumentParser(
@@ -7,8 +8,8 @@ def main():
     
     sub = parser.add_subparsers(dest="command", required=True)
     
-    audit = sub.add_parser("audit", help="Audit a website's security")
-    audit.add_argument("target", help="Domain, e.g. example.com")
+    audit_cmd = sub.add_parser("audit", help="Audit a website's security")
+    audit_cmd.add_argument("target", help="Domain, e.g. example.com")
     
     recon = sub.add_parser("recon", help="Find subdomains of a domain")
     recon.add_argument("target", help="Domain, e.g. example.com")
@@ -18,7 +19,7 @@ def main():
     args = parser.parse_args()
     
     if args.command == "audit":
-        print(f"[audit] target: {args.target}")
+        audit.run(args.target)
     elif args.command == "recon":
         print(f"[recon] target {args.target}")
     elif args.command == "map":
