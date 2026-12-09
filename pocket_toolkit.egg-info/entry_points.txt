@@ -1,2 +1,0 @@
-[console_scripts]
-ptk = pt.cli:main
