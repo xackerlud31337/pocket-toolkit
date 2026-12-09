@@ -64,6 +64,19 @@ def check_exposed(target):
             found.append(path)
     return found
 
+def grade(headers, tls, exposed):
+    score = 10 * sum(present for _, present, _ in headers)  # up to 60
+    if tls["days_left"] >= 14:
+        score += 10
+    if tls["version"] in ("TLSv1.2", "TLSv1.3"):
+        score += 10
+    if not exposed:
+        score += 20
+
+    for limit, letter in ((90, "A"), (75, "B"), (60, "C"), (40, "D")):
+        if score >= limit:
+            return score, letter
+    return score, "F"
 
 def run(target):
     print(f"Security headers for {target}\n")
@@ -88,3 +101,6 @@ def run(target):
             print(f"  [EXPOSED] {path}")
     else:
         print(f"  None found ({len(EXPOSED_PATHS)} paths checked)")
+
+    score, letter = grade(results, tls, exposed)
+    print(f"\nGrade: {letter} ({score}/100)")

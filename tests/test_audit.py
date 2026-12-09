@@ -39,3 +39,9 @@ def test_keeps_existing_https(monkeypatch):
     audit.check_headers("https://example.com")
 
     assert seen["url"] == "https://example.com"
+    
+def test_grade_perfect_site():
+    headers = [(h, True, "") for h in audit.SECURITY_HEADERS]
+    tls = {"days_left": 60, "version": "TLSv1.3"}
+
+    assert audit.grade(headers, tls, []) == (100, "A")
