@@ -27,3 +27,15 @@ def test_adds_https_when_missing(monkeypatch):
     audit.check_headers("example.com")
 
     assert seen["url"] == "https://example.com"
+    
+def test_keeps_existing_https(monkeypatch):
+    seen = {}
+
+    def fake_get(url, timeout):
+        seen["url"] = url
+        return FakeResponse({})
+
+    monkeypatch.setattr(audit.requests, "get", fake_get)
+    audit.check_headers("https://example.com")
+
+    assert seen["url"] == "https://example.com"
