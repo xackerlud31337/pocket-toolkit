@@ -79,21 +79,33 @@ def grade(headers, tls, exposed):
     return score, "F"
 
 def run(target):
+    try:
+        results = check_headers(target)
+        tls = check_tls(target)
+    except (requests.exceptions.SSLError, ssl.SSLCertVerificationError):
+        print(f"[FAIL] {target} has an invalid TLS certificate")
+        print("       (expired, self-signed or issued for another domain)")
+        print("\nGrade: F (0/100)")
+        return
+    except (requests.RequestException, OSError):
+        print(f"Could not connect to {target}.")
+        print("Check the domain name and your internet connection.")
+        return
+
     print(f"Security headers for {target}\n")
-    results = check_headers(target)
     for header, present, purpose in results:
         mark = "OK     " if present else "MISSING"
         print(f"  [{mark}] {header} - {purpose}")
     found = sum(present for _, present, _ in results)
     print(f"\n{found}/{len(results)} headers present")
-    
-    tls = check_tls(target)
+
     print("\nTLS certificate\n")
     print(f"  Issuer:   {tls['issuer']}")
     print(f"  Protocol: {tls['version']}")
     print(f"  Expires:  {tls['expires']:%Y-%m-%d} ({tls['days_left']} days left)")
     if tls["days_left"] < 14:
         print("  [WARNING] certificate expires soon")
+
     exposed = check_exposed(target)
     print("\nExposed files\n")
     if exposed:

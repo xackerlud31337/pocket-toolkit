@@ -45,3 +45,24 @@ def test_grade_perfect_site():
     tls = {"days_left": 60, "version": "TLSv1.3"}
 
     assert audit.grade(headers, tls, []) == (100, "A")
+    
+def test_run_reports_invalid_certificate(monkeypatch, capsys):
+    def broken(target):
+        raise audit.requests.exceptions.SSLError("certificate expired")
+
+    monkeypatch.setattr(audit, "check_headers", broken)
+    audit.run("expired.example.com")
+
+    output = capsys.readouterr().out
+    assert "invalid TLS certificate" in output
+    assert "Grade: F" in output
+
+
+def test_run_handles_unreachable_host(monkeypatch, capsys):
+    def broken(target):
+        raise audit.requests.exceptions.ConnectionError("no such host")
+
+    monkeypatch.setattr(audit, "check_headers", broken)
+    audit.run("does-not-exist.example")
+
+    assert "Could not connect" in capsys.readouterr().out
