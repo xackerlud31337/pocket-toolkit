@@ -43,6 +43,27 @@ def check_tls(target, port=443):
         "days_left": days_left,
     }
 
+EXPOSED_PATHS = {
+    "/.git/HEAD": lambda body: body.startswith("ref:"),
+    "/.git/config": lambda body: "[core]" in body,
+    "/.env": lambda body: "=" in body and "<html" not in body.lower(),
+    "/.DS_Store": lambda body: "Bud1" in body[:16],
+}
+
+
+def check_exposed(target):
+    base = target if target.startswith("http") else f"https://{target}"
+    base = base.rstrip("/")
+    found = []
+    for path, looks_real in EXPOSED_PATHS.items():
+        try:
+            response = requests.get(base + path, timeout=10, allow_redirects=False)
+        except requests.RequestException:
+            continue
+        if response.status_code == 200 and looks_real(response.text):
+            found.append(path)
+    return found
+
 
 def run(target):
     print(f"Security headers for {target}\n")
@@ -60,3 +81,10 @@ def run(target):
     print(f"  Expires:  {tls['expires']:%Y-%m-%d} ({tls['days_left']} days left)")
     if tls["days_left"] < 14:
         print("  [WARNING] certificate expires soon")
+    exposed = check_exposed(target)
+    print("\nExposed files\n")
+    if exposed:
+        for path in exposed:
+            print(f"  [EXPOSED] {path}")
+    else:
+        print(f"  None found ({len(EXPOSED_PATHS)} paths checked)")
