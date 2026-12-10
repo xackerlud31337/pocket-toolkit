@@ -1,5 +1,5 @@
 import argparse
-from pt import audit
+from pt import audit, netmap
 
 
 def main():
@@ -15,7 +15,11 @@ def main():
     recon = sub.add_parser("recon", help="Find subdomains of a domain")
     recon.add_argument("target", help="Domain, e.g. example.com")
 
-    sub.add_parser("map", help="Map devices on the local network")
+    map_cmd = sub.add_parser("map", help="Map devices on the local network")
+    map_cmd.add_argument(
+        "--network",
+        help="Network to scan, e.g. 192.168.1.0/24 (default: auto-detect)",
+    )
 
     args = parser.parse_args()
 
@@ -24,7 +28,7 @@ def main():
     elif args.command == "recon":
         print(f"[recon] target: {args.target}")
     elif args.command == "map":
-        print("[map] scanning local network")
+        netmap.run(args.network)
 
 
 if __name__ == "__main__":
