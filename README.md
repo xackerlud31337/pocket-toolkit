@@ -12,7 +12,10 @@ designed to also run on a phone through iSH.
     to avoid false positives
   - Overall grade from A to F
 - `ptk recon <domain>`: subdomain discovery (in progress)
-- `ptk map`: local network mapper (planned)
+- `ptk map`: local network mapper
+  - Detects your network and scans it in parallel for common open ports
+  - Guesses each device's type (router, printer, iPhone and more)
+  - Refuses to scan public networks
 
 ## Install
 
@@ -59,6 +62,13 @@ $ ptk audit example.com
 0/6 headers present
 ...
 Grade: D (40/100)
+```
+
+Map the devices on your own network:
+
+```
+$ ptk map
+$ ptk map --network 192.168.1.0/24
 ```
 
 ## Tests
